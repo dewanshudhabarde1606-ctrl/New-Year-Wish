@@ -623,48 +623,6 @@ button {
 }
 
 /* =========================
-   TRANSITION
-========================= */
-
-.transition-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: rgba(9, 4, 20, 0.75);
-  backdrop-filter: blur(15px);
-  color: var(--gold);
-  font-size: 65px;
-  text-shadow: 0 0 35px var(--pink);
-  animation: transitionFlash 0.75s ease both;
-}
-
-@keyframes transitionFlash {
-  0% {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.3);
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(2);
-  }
-}
-
-.is-transitioning .welcome-content,
-.is-transitioning .message-content,
-.is-transitioning .final-content {
-  opacity: 0.3;
-}
-
-/* =========================
    GENERAL ANIMATION
 ========================= */
 
@@ -899,5 +857,371 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* =========================
+   CATCH THE STARS GAME
+========================= */
+
+.game-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 95px 20px 65px;
+  text-align: center;
+  animation: contentAppear 0.9s ease both;
+}
+
+.game-heading {
+  width: 100%;
+  position: relative;
+  z-index: 5;
+}
+
+.game-title {
+  font-family: 'DM Sans', sans-serif;
+  font-size: clamp(35px, 6vw, 65px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  color: #fff;
+  text-shadow: 0 0 25px rgba(168, 85, 247, 0.35);
+}
+
+.game-title span {
+  background: linear-gradient(90deg, #ff65a9, #c99aff, #72cfff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.game-subtitle {
+  margin-top: 10px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.game-stats {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px auto;
+}
+
+.game-stat {
+  min-width: 100px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(12px);
+}
+
+.game-stat span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.game-stat strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 25px;
+  color: #ffb8db;
+  font-weight: 700;
+}
+
+.timer-warning {
+  color: #ff6b8a !important;
+  animation: timerPulse 0.5s ease infinite alternate;
+}
+
+@keyframes timerPulse {
+  to {
+    transform: scale(1.15);
+    text-shadow: 0 0 20px #ff4d9d;
+  }
+}
+
+/* Game arena */
+
+.game-arena {
+  position: relative;
+  width: min(780px, 90vw);
+  height: min(36vh, 310px);
+  min-height: 200px;
+  overflow: hidden;
+  border: 1px solid rgba(210, 165, 255, 0.25);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(168, 85, 247, 0.12), transparent 65%),
+    rgba(255, 255, 255, 0.035);
+  box-shadow:
+    inset 0 0 45px rgba(168, 85, 247, 0.07),
+    0 0 35px rgba(168, 85, 247, 0.08);
+}
+
+.game-instruction {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 9px;
+  letter-spacing: 2px;
+  pointer-events: none;
+}
+
+/* Stars appear, glow and disappear */
+
+.catch-star {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 30px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: rotate(var(--star-rotation, 0deg));
+  filter: drop-shadow(0 0 9px rgba(255, 215, 138, 0.8));
+  animation: starFlash 1.4s ease-in-out forwards;
+}
+
+.catch-star:hover {
+  filter:
+    drop-shadow(0 0 15px #ffd78a)
+    drop-shadow(0 0 20px #ff4d9d);
+}
+
+.catch-star:active {
+  scale: 0.7;
+}
+
+@keyframes starFlash {
+  0% {
+    opacity: 0;
+    scale: 0.3;
+  }
+
+  12% {
+    opacity: 1;
+    scale: 1.15;
+  }
+
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+
+.game-bottom-note {
+  margin-top: 15px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 13px;
+}
+
+.game-back-button {
+  margin-top: 10px;
+  padding: 8px 16px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 10px;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+
+.game-back-button:hover {
+  color: white;
+}
+
+/* Result screen */
+
+.game-finished {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-color: rgba(255, 157, 203, 0.4);
+  box-shadow: 0 0 45px rgba(255, 77, 157, 0.13);
+}
+
+.game-result {
+  width: 100%;
+  padding: 15px;
+  animation: contentAppear 0.8s ease both;
+}
+
+.result-star {
+  font-size: 42px;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 0 15px #ffd78a);
+  animation: symbolFloat 2s ease-in-out infinite;
+}
+
+.result-heading {
+  font-size: clamp(23px, 4vw, 38px);
+  font-weight: 800;
+  color: white;
+  letter-spacing: 1px;
+}
+
+.result-score {
+  margin-top: 12px;
+  font-size: 48px;
+  font-weight: 800;
+  color: #ff9dcb;
+  text-shadow: 0 0 20px rgba(255, 77, 157, 0.4);
+  animation: scorePop 0.8s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.result-score span {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+@keyframes scorePop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.result-missed {
+  margin-top: 8px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.motivational-thought {
+  margin-top: 17px;
+  color: #ffe1ae;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: clamp(14px, 2vw, 19px);
+}
+
+/* NEXT button below the completed game */
+
+.game-next-button {
+  margin-top: 16px;
+  min-width: 155px;
+  animation: contentAppear 0.6s ease both;
+}
+
+.game-screen:has(.game-next-button) .game-arena {
+  height: min(34vh, 285px);
+}
+
+@media (max-width: 600px) {
+  .game-screen {
+    padding: 85px 14px 55px;
+  }
+
+  .game-title {
+    font-size: 39px;
+  }
+
+  .game-subtitle {
+    font-size: 11px;
+  }
+
+  .game-stats {
+    margin: 15px auto;
+    gap: 7px;
+  }
+
+  .game-stat {
+    min-width: 85px;
+    padding: 9px 10px;
+  }
+
+  .game-arena {
+    width: 100%;
+    height: 35vh;
+    min-height: 190px;
+    border-radius: 18px;
+  }
+
+  .catch-star {
+    width: 46px;
+    height: 46px;
+    font-size: 27px;
+  }
+
+  .result-score {
+    font-size: 40px;
+  }
+
+  .game-next-button {
+    margin-top: 12px;
+    min-width: 135px;
+    padding: 13px 24px;
+  }
+
+  .game-screen:has(.game-next-button) .game-arena {
+    height: 32vh;
+    min-height: 180px;
+  }
+}
+
+@media (max-height: 650px) {
+  .game-screen {
+    padding-top: 65px;
+    padding-bottom: 45px;
+  }
+
+  .game-title {
+    font-size: 36px;
+  }
+
+  .game-stats {
+    margin: 10px auto;
+  }
+
+  .game-arena {
+    height: 31vh;
+    min-height: 150px;
+  }
+
+  .game-bottom-note {
+    margin-top: 8px;
+  }
+
+  .game-screen:has(.game-next-button) .game-arena {
+    height: 28vh;
+    min-height: 135px;
+  }
+
+  .game-next-button {
+    margin-top: 8px;
   }
 }

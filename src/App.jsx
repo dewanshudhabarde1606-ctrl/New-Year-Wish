@@ -39,9 +39,16 @@ const messages = [
     highlight: "more reasons to smile.",
     description:
       "May you find peace in little things, achieve the goals you've been dreaming of, and always have beautiful people around you. Stay happy, keep shining, and I hope you stay a part of my journey.",
-    button: "THE FINAL MOMENT",
+    button: "CATCH THE STARS",
   },
 ];
+
+const getMotivation = (score) => {
+  if (score < 5) return "Every small step brings brighter beginnings.";
+  if (score < 10) return "Your courage makes every dream possible.";
+  if (score < 15) return "Your dedication turns dreams into reality.";
+  return "Your determination creates beautiful victories.";
+};
 
 function Fireworks({ active, onRocketLaunch }) {
   const canvasRef = useRef(null);
@@ -64,13 +71,8 @@ function Fireworks({ active, onRocketLaunch }) {
     let particles = [];
 
     const colors = [
-      "#ff4d9d",
-      "#a855f7",
-      "#38bdf8",
-      "#facc15",
-      "#fb7185",
-      "#ffffff",
-      "#34d399",
+      "#ff4d9d", "#a855f7", "#38bdf8",
+      "#facc15", "#fb7185", "#ffffff", "#34d399",
     ];
 
     const resize = () => {
@@ -87,12 +89,11 @@ function Fireworks({ active, onRocketLaunch }) {
 
     const createRocket = () => {
       const x = width * (0.15 + Math.random() * 0.7);
-      const targetY = height * (0.15 + Math.random() * 0.4);
 
       rockets.push({
         x,
         y: height + 10,
-        targetY,
+        targetY: height * (0.15 + Math.random() * 0.4),
         speed: 5 + Math.random() * 2,
         color: colors[Math.floor(Math.random() * colors.length)],
         trail: [],
@@ -102,9 +103,7 @@ function Fireworks({ active, onRocketLaunch }) {
     };
 
     const explode = (rocket) => {
-      const count = 65 + Math.floor(Math.random() * 55);
-
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < 65 + Math.random() * 55; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 1 + Math.random() * 5;
 
@@ -116,10 +115,9 @@ function Fireworks({ active, onRocketLaunch }) {
           alpha: 1,
           decay: 0.008 + Math.random() * 0.012,
           radius: 1.2 + Math.random() * 2.2,
-          color:
-            Math.random() > 0.15
-              ? rocket.color
-              : colors[Math.floor(Math.random() * colors.length)],
+          color: Math.random() > 0.15
+            ? rocket.color
+            : colors[Math.floor(Math.random() * colors.length)],
           gravity: 0.035 + Math.random() * 0.025,
         });
       }
@@ -128,9 +126,7 @@ function Fireworks({ active, onRocketLaunch }) {
     const draw = (timestamp) => {
       ctx.clearRect(0, 0, width, height);
 
-      const launchInterval = active ? 700 : 1900;
-
-      if (timestamp - lastLaunch > launchInterval) {
+      if (timestamp - lastLaunch > (active ? 700 : 1900)) {
         createRocket();
         lastLaunch = timestamp;
       }
@@ -175,13 +171,7 @@ function Fireworks({ active, onRocketLaunch }) {
 
         ctx.globalAlpha = Math.max(0, particle.alpha);
         ctx.beginPath();
-        ctx.arc(
-          particle.x,
-          particle.y,
-          particle.radius,
-          0,
-          Math.PI * 2
-        );
+        ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
         ctx.fillStyle = particle.color;
         ctx.shadowBlur = 9;
         ctx.shadowColor = particle.color;
@@ -210,13 +200,23 @@ function Fireworks({ active, onRocketLaunch }) {
 
 function App() {
   const [page, setPage] = useState(0);
-  const [transitioning, setTransitioning] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
 
+  // Game states
+  const [score, setScore] = useState(0);
+  const [missed, setMissed] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(15);
+  const [stars, setStars] = useState([]);
+  const [gameOver, setGameOver] = useState(false);
+
+  const starId = useRef(0);
+  const starListRef = useRef([]);
+  const starTimers = useRef(new Map());
+
+  // Audio references
   const soundOne = useRef(null);
   const soundTwo = useRef(null);
   const backgroundMusic = useRef(null);
-  const musicStarted = useRef(false);
 
   useEffect(() => {
     soundOne.current = new Audio(
@@ -242,17 +242,15 @@ function App() {
       soundOne.current?.pause();
       soundTwo.current?.pause();
       backgroundMusic.current?.pause();
+
+      starTimers.current.forEach(clearTimeout);
+      starTimers.current.clear();
     };
   }, []);
 
   const startMusic = useCallback(() => {
     if (!soundOn || !backgroundMusic.current) return;
-
-    musicStarted.current = true;
-
-    backgroundMusic.current.play().catch((error) => {
-      console.log("Background music could not start:", error);
-    });
+    backgroundMusic.current.play().catch(() => {});
   }, [soundOn]);
 
   const playFirework = useCallback(() => {
@@ -273,33 +271,130 @@ function App() {
     selected.pause();
     selected.currentTime = 0;
     selected.volume = 0.7;
-
-    selected.play().catch(() => {
-      // Browser may block audio before user interaction.
-    });
+    selected.play().catch(() => {});
   }, [soundOn]);
 
+  // Reset game whenever game page opens
+  useEffect(() => {
+    if (page !== 5) return;
+
+    starTimers.current.forEach(clearTimeout);
+    starTimers.current.clear();
+
+    starListRef.current = [];
+    setStars([]);
+    setScore(0);
+    setMissed(0);
+    setTimeLeft(15);
+    setGameOver(false);
+  }, [page]);
+
+  // Countdown timer
+  useEffect(() => {
+    if (page !== 5 || gameOver) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((previous) => {
+        if (previous <= 1) {
+          setGameOver(true);
+          return 0;
+        }
+
+        return previous - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [page, gameOver]);
+
+  // Spawn stars and remove each after 1.4 seconds
+  useEffect(() => {
+    if (page !== 5 || gameOver) return;
+
+    const spawnStar = () => {
+      const star = {
+        id: starId.current++,
+        x: 7 + Math.random() * 86,
+        y: 12 + Math.random() * 72,
+        rotation: Math.random() * 40 - 20,
+      };
+
+      const updated = [...starListRef.current, star];
+      starListRef.current = updated;
+      setStars(updated);
+
+      const timeout = setTimeout(() => {
+        const exists = starListRef.current.some(
+          (item) => item.id === star.id
+        );
+
+        if (exists) {
+          const remaining = starListRef.current.filter(
+            (item) => item.id !== star.id
+          );
+
+          starListRef.current = remaining;
+          setStars(remaining);
+          setMissed((previous) => previous + 1);
+        }
+
+        starTimers.current.delete(star.id);
+      }, 1400);
+
+      starTimers.current.set(star.id, timeout);
+    };
+
+    const spawner = setInterval(spawnStar, 650);
+    spawnStar();
+
+    return () => {
+      clearInterval(spawner);
+    };
+  }, [page, gameOver]);
+
+  // Clear remaining stars when game finishes
+  useEffect(() => {
+    if (!gameOver) return;
+
+    const remainingCount = starListRef.current.length;
+
+    setMissed((previous) => previous + remainingCount);
+    starListRef.current = [];
+    setStars([]);
+
+    starTimers.current.forEach(clearTimeout);
+    starTimers.current.clear();
+  }, [gameOver]);
+
+  // Catch star
+  const catchStar = (id) => {
+    if (gameOver) return;
+
+    const exists = starListRef.current.some((star) => star.id === id);
+    if (!exists) return;
+
+    const timeout = starTimers.current.get(id);
+    if (timeout) clearTimeout(timeout);
+
+    starTimers.current.delete(id);
+
+    const remaining = starListRef.current.filter(
+      (star) => star.id !== id
+    );
+
+    starListRef.current = remaining;
+    setStars(remaining);
+    setScore((previous) => previous + 1);
+  };
+
+  // Navigate immediately without an artificial waiting delay.
   const goNext = () => {
-    if (transitioning) return;
-
     startMusic();
-    setTransitioning(true);
-
-    setTimeout(() => {
-      setPage((current) => Math.min(current + 1, messages.length + 1));
-      setTransitioning(false);
-    }, 750);
+    setPage((current) => Math.min(current + 1, 6));
   };
 
   const goBack = () => {
-    if (transitioning || page === 0) return;
-
-    setTransitioning(true);
-
-    setTimeout(() => {
-      setPage((current) => Math.max(current - 1, 0));
-      setTransitioning(false);
-    }, 500);
+    setPage((current) => Math.max(current - 1, 0));
   };
 
   const toggleSound = () => {
@@ -310,23 +405,19 @@ function App() {
       setSoundOn(false);
     } else {
       setSoundOn(true);
-
-      if (backgroundMusic.current) {
-        musicStarted.current = true;
-        backgroundMusic.current.play().catch(() => {});
-      }
+      backgroundMusic.current?.play().catch(() => {});
     }
   };
 
   const isWelcome = page === 0;
-  const isFinal = page === messages.length + 1;
-  const current = messages[page - 1];
+  const isGame = page === 5;
+  const isFinal = page === 6;
+  const current = page >= 1 && page <= 4 ? messages[page - 1] : null;
 
   return (
-    <main className={`universe ${transitioning ? "is-transitioning" : ""}`}>
+    <main className="universe">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
-
       <div className="background-stars" />
 
       <Fireworks
@@ -350,6 +441,7 @@ function App() {
         </button>
       </header>
 
+      {/* WELCOME PAGE */}
       {isWelcome && (
         <section className="welcome-screen">
           <div className="welcome-content">
@@ -382,7 +474,8 @@ function App() {
         </section>
       )}
 
-      {!isWelcome && !isFinal && current && (
+      {/* MESSAGE PAGES */}
+      {!isWelcome && !isGame && !isFinal && current && (
         <section className="message-screen">
           <div className="message-content">
             <div className="message-symbol">{current.symbol}</div>
@@ -394,9 +487,7 @@ function App() {
               <span>{current.highlight}</span>
             </h2>
 
-            <p className="message-description">
-              {current.description}
-            </p>
+            <p className="message-description">{current.description}</p>
 
             <button className="magic-button" onClick={goNext}>
               {current.button} <span>✦</span>
@@ -413,6 +504,107 @@ function App() {
         </section>
       )}
 
+      {/* CATCH THE STARS GAME */}
+      {isGame && (
+        <section className="game-screen">
+          <div className="game-heading">
+            <p className="eyebrow">A LITTLE NEW YEAR CHALLENGE</p>
+
+            <h2 className="game-title">
+              CATCH THE <span>STARS</span>
+            </h2>
+
+            <p className="game-subtitle">
+              Catch the stars before they disappear!
+            </p>
+
+            <div className="game-stats">
+              <div className="game-stat">
+                <span>SCORE</span>
+                <strong>{score}</strong>
+              </div>
+
+              <div className="game-stat timer-stat">
+                <span>TIME LEFT</span>
+                <strong className={timeLeft <= 5 ? "timer-warning" : ""}>
+                  {timeLeft}s
+                </strong>
+              </div>
+
+              <div className="game-stat">
+                <span>OUT</span>
+                <strong>{missed}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className={`game-arena ${gameOver ? "game-finished" : ""}`}>
+            {!gameOver ? (
+              <>
+                <div className="game-instruction">
+                  QUICK! TAP THE STAR ✨
+                </div>
+
+                {stars.map((star) => (
+                  <button
+                    key={star.id}
+                    className="catch-star"
+                    style={{
+                      left: `${star.x}%`,
+                      top: `${star.y}%`,
+                      "--star-rotation": `${star.rotation}deg`,
+                    }}
+                    onClick={() => catchStar(star.id)}
+                    aria-label="Catch star"
+                  >
+                    ⭐
+                  </button>
+                ))}
+              </>
+            ) : (
+              <div className="game-result">
+                <div className="result-star">🌟</div>
+
+                <p className="eyebrow">TIME'S UP!</p>
+
+                <h3 className="result-heading">YOUR STAR SCORE</h3>
+
+                <div className="result-score">
+                  {score}
+                  <span>STARS CAUGHT</span>
+                </div>
+
+                <div className="result-missed">
+                  MISSED STARS: {missed}
+                </div>
+
+                <p className="motivational-thought">
+                  {getMotivation(score)}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* NEXT BUTTON AFTER THE GAME */}
+          {gameOver && (
+            <button className="magic-button game-next-button" onClick={goNext}>
+              NEXT <span>✦</span>
+            </button>
+          )}
+
+          {!gameOver && (
+            <p className="game-bottom-note">
+              Every star is a little wish for you ♡
+            </p>
+          )}
+
+          <button className="game-back-button" onClick={goBack}>
+            ← GO BACK
+          </button>
+        </section>
+      )}
+
+      {/* FINAL NEW YEAR WISH */}
       {isFinal && (
         <section className="final-screen">
           <div className="final-content">
@@ -426,13 +618,14 @@ function App() {
             </h2>
 
             <p className="final-description">
-              Wishing you a year filled with happiness, endless possibilities
-              and moments that make your heart smile. Sending you all my heart.
+              From the bottom of my heart, I wish you a year filled with
+              happiness, peace, endless possibilities and countless reasons
+              to smile. May every little dream find its way to you.
             </p>
 
             <div className="final-signature">
-              With love,
-              <span>Devanshu ♡</span>
+              <span> With Love ♡</span>
+              <span> Yours, Devanshu ♡</span>
             </div>
 
             <button
@@ -449,8 +642,6 @@ function App() {
         <span>MADE WITH ♡</span>
         <span>FOR SOMEONE SPECIAL</span>
       </footer>
-
-      {transitioning && <div className="transition-overlay">✦</div>}
     </main>
   );
 }
