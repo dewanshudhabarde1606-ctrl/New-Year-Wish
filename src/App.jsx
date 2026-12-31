@@ -1,430 +1,456 @@
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import "./App.css";
 
-const pages = [
+const BASE = import.meta.env.BASE_URL;
+
+const messages = [
   {
-    eyebrow: "A NOTE TO THE YEAR AHEAD",
-    title: <>Welcome to a<br /><span>New Beginning.</span></>,
-    description:
-      "Some beginnings don't need a grand entrance. Sometimes, all it takes is the courage to believe that beautiful things are still ahead.",
-    button: "ENTER THE UNIVERSE",
-    symbol: "✧",
-  },
-  {
-    eyebrow: "A LITTLE SOMETHING FOR YOU",
-    title: <>Out of all the people<br />this year could bring,</>,
-    highlight: "I'm glad it brought you.",
-    description:
-      "Some connections become special without trying. And having you as a part of my world is something I genuinely appreciate.",
-    button: "THERE'S MORE",
-    symbol: "♡",
-  },
-  {
-    eyebrow: "SOMETHING YOU SHOULD KNOW",
-    title: <>You make ordinary<br />moments feel</>,
-    highlight: "a little extraordinary.",
-    description:
-      "You may not always realise it, but your presence has a way of making an ordinary day feel a little brighter.",
-    button: "A WISH FOR YOU",
     symbol: "✦",
+    eyebrow: "A LITTLE REMINDER",
+    title: "If you're seeing this,",
+    highlight: "you truly matter to me.",
+    description:
+      "Some people become special without even trying. If this little celebration has reached you, I hope you know that you hold a special place in my world.",
+    button: "CONTINUE THE MAGIC",
   },
   {
-    eyebrow: "FROM MY HEART TO YOURS",
-    title: <>May life surprise you<br />with happiness you</>,
-    highlight: "never had to ask for.",
+    symbol: "♡",
+    eyebrow: "FROM THE HEART",
+    title: "Thank you for",
+    highlight: "always being there.",
     description:
-      "May you find the kind of peace that stays, the kind of people who understand, and the kind of happiness that feels like home.",
-    button: "ONE LAST THOUGHT",
-    symbol: "☾",
+      "Thank you for your kindness, support, conversations and all those little moments. Sometimes, the smallest gestures leave the biggest impact. I genuinely appreciate you.",
+    button: "ONE MORE THING",
   },
   {
-    eyebrow: "FOR EVERYTHING YOU'RE BECOMING",
-    title: <>Become everything<br />your younger self</>,
-    highlight: "once dreamed of.",
-    description:
-      "And never forget to enjoy the little moments along the way. You deserve a year that feels as beautiful as the dreams you carry.",
-    button: "DISCOVER YOUR SURPRISE",
     symbol: "✧",
+    eyebrow: "A SMALL APOLOGY",
+    title: "If I ever made you feel bad,",
+    highlight: "I'm truly sorry.",
+    description:
+      "If anything I said or did ever hurt you, knowingly or unknowingly, please forgive me. I never intended to make your days heavier. I hope we carry only good feelings into this new year.",
+    button: "LET'S MAKE A WISH",
+  },
+  {
+    symbol: "☾",
+    eyebrow: "MY WISH FOR YOU",
+    title: "May this year bring you",
+    highlight: "more reasons to smile.",
+    description:
+      "May you find peace in little things, achieve the goals you've been dreaming of, and always have beautiful people around you. Stay happy, keep shining, and I hope you stay a part of my journey.",
+    button: "THE FINAL MOMENT",
   },
 ];
 
-const makeStar = () => ({
-  id: Date.now() + Math.random(),
-  x: 9 + Math.random() * 82,
-  y: 12 + Math.random() * 72,
-});
+function Fireworks({ active, onRocketLaunch }) {
+  const canvasRef = useRef(null);
+  const launchCallback = useRef(onRocketLaunch);
+
+  useEffect(() => {
+    launchCallback.current = onRocketLaunch;
+  }, [onRocketLaunch]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let animationId;
+    let lastLaunch = 0;
+    let rockets = [];
+    let particles = [];
+
+    const colors = [
+      "#ff4d9d",
+      "#a855f7",
+      "#38bdf8",
+      "#facc15",
+      "#fb7185",
+      "#ffffff",
+      "#34d399",
+    ];
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const createRocket = () => {
+      const x = width * (0.15 + Math.random() * 0.7);
+      const targetY = height * (0.15 + Math.random() * 0.4);
+
+      rockets.push({
+        x,
+        y: height + 10,
+        targetY,
+        speed: 5 + Math.random() * 2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        trail: [],
+      });
+
+      launchCallback.current?.();
+    };
+
+    const explode = (rocket) => {
+      const count = 65 + Math.floor(Math.random() * 55);
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 5;
+
+        particles.push({
+          x: rocket.x,
+          y: rocket.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.008 + Math.random() * 0.012,
+          radius: 1.2 + Math.random() * 2.2,
+          color:
+            Math.random() > 0.15
+              ? rocket.color
+              : colors[Math.floor(Math.random() * colors.length)],
+          gravity: 0.035 + Math.random() * 0.025,
+        });
+      }
+    };
+
+    const draw = (timestamp) => {
+      ctx.clearRect(0, 0, width, height);
+
+      const launchInterval = active ? 700 : 1900;
+
+      if (timestamp - lastLaunch > launchInterval) {
+        createRocket();
+        lastLaunch = timestamp;
+      }
+
+      rockets = rockets.filter((rocket) => {
+        rocket.y -= rocket.speed;
+        rocket.trail.push({ x: rocket.x, y: rocket.y });
+
+        if (rocket.trail.length > 8) rocket.trail.shift();
+
+        rocket.trail.forEach((point, index) => {
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, 1.5 * (index / 8), 0, Math.PI * 2);
+          ctx.fillStyle = rocket.color;
+          ctx.globalAlpha = index / 8;
+          ctx.fill();
+        });
+
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(rocket.x, rocket.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = rocket.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (rocket.y <= rocket.targetY) {
+          explode(rocket);
+          return false;
+        }
+
+        return true;
+      });
+
+      particles = particles.filter((particle) => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.vy += particle.gravity;
+        particle.vx *= 0.99;
+        particle.alpha -= particle.decay;
+
+        ctx.globalAlpha = Math.max(0, particle.alpha);
+        ctx.beginPath();
+        ctx.arc(
+          particle.x,
+          particle.y,
+          particle.radius,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = particle.color;
+        ctx.shadowBlur = 9;
+        ctx.shadowColor = particle.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        return particle.alpha > 0;
+      });
+
+      ctx.globalAlpha = 1;
+      animationId = requestAnimationFrame(draw);
+    };
+
+    resize();
+    window.addEventListener("resize", resize);
+    animationId = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener("resize", resize);
+    };
+  }, [active]);
+
+  return <canvas ref={canvasRef} className="fireworks-canvas" />;
+}
 
 function App() {
   const [page, setPage] = useState(0);
-  const [launching, setLaunching] = useState(false);
-  const [gameMode, setGameMode] = useState(false);
-  const [gameOver, setGameOver] = useState(false);
-  const [score, setScore] = useState(0);
-  const [time, setTime] = useState(20);
-  const [activeStar, setActiveStar] = useState(null);
-  const [burst, setBurst] = useState(null);
+  const [transitioning, setTransitioning] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
 
-  const audioRef = useRef(null);
-  const spawnTimeout = useRef(null);
+  const soundOne = useRef(null);
+  const soundTwo = useRef(null);
+  const backgroundMusic = useRef(null);
+  const musicStarted = useRef(false);
 
-  // Soft celestial bell sound
-  const playChime = (type = "next") => {
+  useEffect(() => {
+    soundOne.current = new Audio(
+      `${BASE}sounds/mixkit-clear-firework-explosions-2994.wav`
+    );
+
+    soundTwo.current = new Audio(
+      `${BASE}sounds/mixkit-multiple-fireworks-explosions-1689.wav`
+    );
+
+    backgroundMusic.current = new Audio(
+      `${BASE}music/mixkit-a-happy-child-532.mp3`
+    );
+
+    soundOne.current.preload = "auto";
+    soundTwo.current.preload = "auto";
+
+    backgroundMusic.current.preload = "auto";
+    backgroundMusic.current.loop = true;
+    backgroundMusic.current.volume = 0.35;
+
+    return () => {
+      soundOne.current?.pause();
+      soundTwo.current?.pause();
+      backgroundMusic.current?.pause();
+    };
+  }, []);
+
+  const startMusic = useCallback(() => {
+    if (!soundOn || !backgroundMusic.current) return;
+
+    musicStarted.current = true;
+
+    backgroundMusic.current.play().catch((error) => {
+      console.log("Background music could not start:", error);
+    });
+  }, [soundOn]);
+
+  const playFirework = useCallback(() => {
     if (!soundOn) return;
 
-    try {
-      const AudioContext =
-        window.AudioContext || window.webkitAudioContext;
+    const sounds = [soundOne.current, soundTwo.current];
+    const selected = sounds[Math.floor(Math.random() * sounds.length)];
 
-      if (!audioRef.current) {
-        audioRef.current = new AudioContext();
+    if (!selected) return;
+
+    sounds.forEach((sound) => {
+      if (sound && sound !== selected) {
+        sound.pause();
+        sound.currentTime = 0;
       }
-
-      const ctx = audioRef.current;
-
-      if (ctx.state === "suspended") {
-        ctx.resume();
-      }
-
-      const notes =
-        type === "catch"
-          ? [880, 1174, 1568]
-          : [523, 784];
-
-      notes.forEach((frequency, index) => {
-        const oscillator = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
-
-        const start = ctx.currentTime + index * 0.075;
-
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.045, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
-
-        oscillator.connect(gain);
-        gain.connect(ctx.destination);
-
-        oscillator.start(start);
-        oscillator.stop(start + 0.7);
-      });
-    } catch {
-      // Audio is optional; the experience works without it.
-    }
-  };
-
-  // Page transition
-  const nextPage = () => {
-    if (launching) return;
-
-    playChime("next");
-    setLaunching(true);
-
-    setTimeout(() => {
-      if (page < pages.length - 1) {
-        setPage((p) => p + 1);
-      } else {
-        setGameMode(true);
-        setScore(0);
-        setTime(20);
-        setGameOver(false);
-        setActiveStar(makeStar());
-      }
-
-      setLaunching(false);
-    }, 850);
-  };
-
-  // Game countdown
-  useEffect(() => {
-    if (!gameMode || gameOver) return;
-
-    if (time <= 0) {
-      setGameOver(true);
-      setActiveStar(null);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setTime((t) => t - 1);
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [gameMode, gameOver, time]);
-
-  // One new star appears at a time, quickly
-  useEffect(() => {
-    if (!gameMode || gameOver) return;
-
-    const interval = setInterval(() => {
-      setActiveStar((current) => {
-        if (current) return null;
-        return makeStar();
-      });
-    }, 650);
-
-    return () => clearInterval(interval);
-  }, [gameMode, gameOver]);
-
-  // Catch a star
-  const catchStar = (star) => {
-    if (!star || gameOver) return;
-
-    playChime("catch");
-    setScore((s) => s + 1);
-
-    setBurst({
-      id: Date.now(),
-      x: star.x,
-      y: star.y,
     });
 
-    setActiveStar(null);
+    selected.pause();
+    selected.currentTime = 0;
+    selected.volume = 0.7;
 
-    if (spawnTimeout.current) {
-      clearTimeout(spawnTimeout.current);
-    }
+    selected.play().catch(() => {
+      // Browser may block audio before user interaction.
+    });
+  }, [soundOn]);
 
-    spawnTimeout.current = setTimeout(() => {
-      setActiveStar(makeStar());
-    }, 110);
+  const goNext = () => {
+    if (transitioning) return;
+
+    startMusic();
+    setTransitioning(true);
 
     setTimeout(() => {
-      setBurst(null);
-    }, 550);
+      setPage((current) => Math.min(current + 1, messages.length + 1));
+      setTransitioning(false);
+    }, 750);
   };
 
-  const restartGame = () => {
-    clearTimeout(spawnTimeout.current);
-    setScore(0);
-    setTime(20);
-    setGameOver(false);
-    setActiveStar(makeStar());
-    setBurst(null);
+  const goBack = () => {
+    if (transitioning || page === 0) return;
+
+    setTransitioning(true);
+
+    setTimeout(() => {
+      setPage((current) => Math.max(current - 1, 0));
+      setTransitioning(false);
+    }, 500);
   };
 
-  const restartJourney = () => {
-    clearTimeout(spawnTimeout.current);
-    setPage(0);
-    setGameMode(false);
-    setGameOver(false);
-    setScore(0);
-    setTime(20);
-    setActiveStar(null);
-    setBurst(null);
+  const toggleSound = () => {
+    if (soundOn) {
+      soundOne.current?.pause();
+      soundTwo.current?.pause();
+      backgroundMusic.current?.pause();
+      setSoundOn(false);
+    } else {
+      setSoundOn(true);
+
+      if (backgroundMusic.current) {
+        musicStarted.current = true;
+        backgroundMusic.current.play().catch(() => {});
+      }
+    }
   };
 
-  const current = pages[page];
+  const isWelcome = page === 0;
+  const isFinal = page === messages.length + 1;
+  const current = messages[page - 1];
 
   return (
-    <main className="universe">
-      <div className="nebula nebula-one" />
-      <div className="nebula nebula-two" />
-      <div className="nebula nebula-three" />
+    <main className={`universe ${transitioning ? "is-transitioning" : ""}`}>
+      <div className="ambient ambient-one" />
+      <div className="ambient ambient-two" />
 
-      <div className="star-field">
-        {Array.from({ length: 85 }, (_, i) => (
-          <span
-            key={i}
-            className={`star star-${i % 3}`}
-            style={{
-              left: `${(i * 37 + 11) % 100}%`,
-              top: `${(i * 53 + 7) % 100}%`,
-              animationDelay: `${(i % 9) * 0.4}s`,
-            }}
-          />
-        ))}
-      </div>
+      <div className="background-stars" />
+
+      <Fireworks
+        active={isWelcome || isFinal}
+        onRocketLaunch={playFirework}
+      />
 
       <header className="top-nav">
         <div className="brand">
-          <span className="brand-icon">✦</span>
-          NEW YEAR <span className="brand-light">UNIVERSE</span>
+          <span className="brand-star">✦</span>
+          <span>NEW YEAR UNIVERSE</span>
         </div>
 
         <button
           className="sound-toggle"
-          onClick={() => setSoundOn((v) => !v)}
+          onClick={toggleSound}
+          aria-label={soundOn ? "Mute sound" : "Enable sound"}
         >
-          {soundOn ? "♫ SOUND ON" : "♫ SOUND OFF"}
+          <span>{soundOn ? "♪" : "♫"}</span>
+          {soundOn ? "SOUND ON" : "SOUND OFF"}
         </button>
       </header>
 
-      <section className="experience" key={gameMode ? "game" : page}>
-        {!gameMode ? (
-          <div className="content">
-            <div className="orbit orbit-one" />
-            <div className="orbit orbit-two" />
+      {isWelcome && (
+        <section className="welcome-screen">
+          <div className="welcome-content">
+            <p className="eyebrow">A NEW BEGINNING AWAITS</p>
 
-            <div className="eyebrow">
-              <span className="eyebrow-star">✧</span>
-              {current.eyebrow}
-              <span className="eyebrow-star">✧</span>
-            </div>
-
-            <div className="symbol">{current.symbol}</div>
-
-            <h1 className="main-title">
-              {current.title}
-              {current.highlight && (
-                <>
-                  <br />
-                  <span className="highlight">
-                    {current.highlight}
-                  </span>
-                </>
-              )}
+            <h1 className="welcome-title">
+              <span>HAPPY</span>
+              <span className="new-year-text">NEW YEAR</span>
             </h1>
 
-            <p className="description">{current.description}</p>
-
-            {page === 0 && (
-              <div className="year-display">
-                <span>20</span>
-                <span className="year-glow">27</span>
-              </div>
-            )}
-
-            <div className="button-area">
-              <button
-                className="launch-button"
-                onClick={nextPage}
-                disabled={launching}
-              >
-                <span className="button-text">{current.button}</span>
-                <span className="button-arrow">↗</span>
-              </button>
+            <div className="year-reveal">
+              <span>20</span>
+              <span>2</span>
+              <span className="digit-window">
+                <span className="digit-track">
+                  <span>6</span>
+                  <span>7</span>
+                </span>
+              </span>
             </div>
 
-            <div className="page-indicator">
-              {pages.map((_, index) => (
-                <span
-                  key={index}
-                  className={`page-dot ${
-                    index === page ? "active" : ""
-                  }`}
-                />
-              ))}
-            </div>
-
-            <p className="page-count">
-              CHAPTER {String(page + 1).padStart(2, "0")} / 05
+            <p className="welcome-subtitle">
+              New hopes. New dreams. New memories.
             </p>
+
+            <button className="magic-button" onClick={goNext}>
+              LET THE MAGIC BEGIN <span>✦</span>
+            </button>
           </div>
-        ) : (
-          <div className="game-container">
-            {!gameOver ? (
-              <>
-                <p className="eyebrow">✧ A MOMENT OF PLAY ✧</p>
-
-                <h1 className="game-title">
-                  A little <span>Star Hunt.</span>
-                </h1>
-
-                <p className="description">
-                  The universe won't wait. Catch the stars
-                  before they disappear into the night.
-                </p>
-
-                <div className="game-stats">
-                  <div className="stat-card">
-                    <span>STARS COLLECTED</span>
-                    <strong key={score} className="score-pop">
-                      {score}
-                    </strong>
-                  </div>
-
-                  <div className="stat-card">
-                    <span>TIME REMAINING</span>
-                    <strong className={time <= 5 ? "time-warning" : ""}>
-                      00:{String(time).padStart(2, "0")}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="game-arena">
-                  <div className="arena-message">
-                    ONE STAR. ONE CHANCE. CATCH IT!
-                  </div>
-
-                  {activeStar && (
-                    <button
-                      key={activeStar.id}
-                      className="catch-star"
-                      style={{
-                        left: `${activeStar.x}%`,
-                        top: `${activeStar.y}%`,
-                      }}
-                      onClick={() => catchStar(activeStar)}
-                      aria-label="Catch the star"
-                    >
-                      ✦
-                    </button>
-                  )}
-
-                  {burst && (
-                    <div
-                      key={burst.id}
-                      className="star-burst"
-                      style={{
-                        left: `${burst.x}%`,
-                        top: `${burst.y}%`,
-                      }}
-                    >
-                      ✧
-                    </div>
-                  )}
-                </div>
-
-                <p className="game-hint">
-                  ✦ Keep your eyes open. The stars move fast. ✦
-                </p>
-              </>
-            ) : (
-              <div className="game-result">
-                <div className="result-icon">✧</div>
-                <p className="eyebrow">YOUR LITTLE UNIVERSE</p>
-
-                <h1 className="game-title">
-                  You collected <span>{score} stars.</span>
-                </h1>
-
-                <p className="description">
-                  Every little star is a reminder:
-                  even the smallest moments can shine.
-                  <br />
-                  Here's wishing you a year full of them.
-                </p>
-
-                <button className="launch-button" onClick={restartGame}>
-                  <span className="button-text">PLAY AGAIN</span>
-                  <span className="button-arrow">↻</span>
-                </button>
-
-                <button className="replay-link" onClick={restartJourney}>
-                  REVISIT THE JOURNEY
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
-
-      {launching && (
-        <div className="launch-overlay">
-          <div className="rocket">🚀</div>
-          <div className="explosion">✦</div>
-          <div className="explosion explosion-two">✧</div>
-        </div>
+        </section>
       )}
 
-      <footer className="bottom-nav">
-        <span>MADE OF LITTLE MOMENTS ♡</span>
-        <span>2027 · THE BEGINNING</span>
+      {!isWelcome && !isFinal && current && (
+        <section className="message-screen">
+          <div className="message-content">
+            <div className="message-symbol">{current.symbol}</div>
+
+            <p className="eyebrow">{current.eyebrow}</p>
+
+            <h2 className="message-title">
+              {current.title}
+              <span>{current.highlight}</span>
+            </h2>
+
+            <p className="message-description">
+              {current.description}
+            </p>
+
+            <button className="magic-button" onClick={goNext}>
+              {current.button} <span>✦</span>
+            </button>
+
+            <button className="back-button" onClick={goBack}>
+              ← GO BACK
+            </button>
+
+            <p className="chapter-count">
+              {String(page).padStart(2, "0")} / 04
+            </p>
+          </div>
+        </section>
+      )}
+
+      {isFinal && (
+        <section className="final-screen">
+          <div className="final-content">
+            <p className="eyebrow">A NEW CHAPTER BEGINS</p>
+
+            <div className="final-sparkle">✦</div>
+
+            <h2 className="final-title">
+              Once Again,
+              <span>Happy New Year!</span>
+            </h2>
+
+            <p className="final-description">
+              Wishing you a year filled with happiness, endless possibilities
+              and moments that make your heart smile. Sending you all my heart.
+            </p>
+
+            <div className="final-signature">
+              With love,
+              <span>Devanshu ♡</span>
+            </div>
+
+            <button
+              className="magic-button"
+              onClick={() => setPage(0)}
+            >
+              EXPERIENCE AGAIN <span>✦</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      <footer className="bottom-footer">
+        <span>MADE WITH ♡</span>
+        <span>FOR SOMEONE SPECIAL</span>
       </footer>
+
+      {transitioning && <div className="transition-overlay">✦</div>}
     </main>
   );
 }
